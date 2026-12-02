@@ -5,6 +5,13 @@ from itertools import product
 
 import torch, torch.nn as nn
 from torch.utils.data import TensorDataset, DataLoader
+from tqdm import tqdm
+import torchvision
+import torch.nn.funcional as F
+import torchvision.datasets as datasets
+import torchvision.transforms as transforms
+import torchmetrics
+
 
 from sklearn.pipeline import make_pipeline
 from sklearn.impute import SimpleImputer
@@ -12,6 +19,41 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import RidgeCV, LassoCV
 from sklearn.model_selection import train_test_split, KFold
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+
+# CNN
+class CNN (nn.module):
+    def __init__(self, in_channels, num_classes):
+        super(CNN, self).__init__()
+
+        # camada convolucional 1
+        self.conv1 = nn.Conv2d(in_channels=in_channels, out_channels=8, kernel_size=3, padding=1)
+
+        # max pooling
+        self.pool = nn.MaxPool2d(kernek_size=2, stride=2)
+
+        # camada convolucional 2
+        self.conv2 = nn.Conv2d(in_channels=8, out_channels=16, kernel_size=3, padding=1)
+        
+        # camada final
+        self.fc1 = nn.Linear(16 * 16 * 16, num_classes)
+
+    def forward (self, x):
+
+        # passa pelas camadas convolucionais intercalando com pooling
+        x = F.relu(self.conv1(x))
+        x = self.pool(x)
+        x = F.relu(self.conv2(x))
+        x = self.pool(x)
+
+        # achatamento        
+        x = x.reshape(X.shape[0], -1)
+        x = self.fc1(x)
+
+        return x
+
+
+
+
 
 # treina a MLP
 def treinar_mlp (X, Y, hidden=(64,32), lr=0.001, weight_decay=0.0, batch_size=32, epochs=200, paciencia=15, seed=42, verbose=False):
@@ -219,3 +261,70 @@ if __name__ == "__main__":
 
     print("- MLP (PyTorch)")
     print(f"RMSE: {rmse_mlp:.4f} | MAE: {mae_mlp:.4f} | R2: {r2_mlp:.4f}")
+
+
+#--------------------------------------------------------------
+
+    # CNN
+
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+
+    transform = transform.Compose(
+        [transform.ToTensor(),
+        transforms.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5))]
+    )
+
+    Treino = torchvision.datasets.CIFAR10(
+        root="./data", train=True, download=True, transform=transform
+    )
+    
+    Teste = torchvision.datasets.CIFAR10(
+        root="./data", train=False, download=True, transform=transform
+    )
+
+    Treino_loader = DataLoader(Treino, batch_size=64, shuffle=True)
+    Teste_loader = DataLoader(Teste, batch_size=64, shuffle=False)
+
+    model = CNN(in_channels=1, num_classes=10).to(device)
+    print(model)
+
+    # define CCE como função de erro
+    func_erro = nn.CrossEntropyLoss()
+
+    # otimizador Adam
+    otimizador = optim.Adam(model.parameters(), lr=0.001)
+
+    # treinamento
+    num_epocas = 10
+
+    for epoca in range(num_epocas):
+        print(f"Epoca [{epoca + 1}/{num_epocas}]")
+
+        for batch_index, (data, targets) in enumerate(tqdm(dataloader_train)):
+            data = data.to(device)
+            targets = targets.to(device)
+            scores = model(data)
+            erro = func_erro(scores, target)
+            otimizador.zero_grad()
+            erro.backward()
+            otimizador.step()
+
+
+    acuracia = Accuracy(task="multiclass", num_classes=10)
+
+    model.eval()
+    with torch.no_grad():
+        for images, labels in dataloader_test:
+
+            saidas = model(images)
+            _, preds = torch.max(saidas, 1)
+            acuracia(preds, labels)
+            precision(preds, labels)
+            recall(preds, labels)
+
+        teste_acc = acuracia.compute()
+        teste_prec = precision.compute()
+        teste_recall = recall.compute()
+        print(f"Acurácia do teste: {teste_acc}")
+        print(f"Precisão do teste: {teste_prec}")
+        print(f"Recall do teste: {teste_recall}")
