@@ -53,10 +53,10 @@ class CNN (nn.Module):
         self.conv1 = nn.Conv2d(in_channels, canais[0], kernel_size=3, padding=1)
 
         # max pooling
-        self.pool = nn.MaxPool2d(kernek_size=2, stride=2)
+        self.pool = nn.MaxPool2d(kernel_size=2, stride=2)
 
         # camada convolucional 2
-        self.conv2 = nn.Conv2d(canais[0], kernel_size=3, padding=1)
+        self.conv2 = nn.Conv2d(canais[0], canais[1], kernel_size=3, padding=1)
         
         # camada final
         self.fc1 = nn.Linear(canais[1] * 16 * 16, num_classes)
@@ -175,7 +175,7 @@ def metricas (y_real, y_pred):
     rec = recall_score(y_real, y_pred, average='macro', zero_division=0)
     f1 = f1_score(y_real, y_pred, average='macro', zero_division=0)
 
-    return acc, prec, rec, f1
+    return {'acc': acc, 'prec': prec, 'rec': rec, 'f1': f1}
 
 
 # cross-validation
