@@ -90,7 +90,7 @@ def criar_mlp(arq):
 
 
 # treina os modelos
-def treinar (criar_modelo, X, Y, lr=0.001, weight_decay=0.0, batch_size=32, epochs=200, paciencia=15, seed=SEED, verbose=False):
+def treinar (criar_modelo, X, Y, lr=0.001, weight_decay=0.0, batch_size=64, epochs=200, paciencia=15, seed=SEED, verbose=False):
     torch.manual_seed(seed)
 
     # separação 80% treino e 20% validação
@@ -129,6 +129,7 @@ def treinar (criar_modelo, X, Y, lr=0.001, weight_decay=0.0, batch_size=32, epoc
 
             otimizador.zero_grad()
             loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0) 
             otimizador.step()
 
             loss_epoca += loss.item() * xb.size(0)
@@ -141,7 +142,7 @@ def treinar (criar_modelo, X, Y, lr=0.001, weight_decay=0.0, batch_size=32, epoc
         historico_val.append(loss_val)
 
         # early stopping
-        if loss_val < melhor_val - 1e-4:
+        if loss_val < melhor_val - 1e-3:
             melhor_val = loss_val
             sem_melhora = 0
             melhor_estado = {k: v.clone() for k, v in model.state_dict().items()}
@@ -216,12 +217,12 @@ if __name__ == "__main__":
         'MLP': (criar_mlp, {
             'arq': [(64, 32), (128, 64), (256, 128)],
             'lr': [0.0003, 0.001, 0.003],
-            'weight_decay': [0.0, 1e-4],
+            'weight_decay': [0.0, 1e-4, 1e-3, 1e-2],
         }),
         'CNN': (criar_cnn, {
-            'arq': [(8, 16), (16, 32)],
+            'arq': [(4,8),(8, 16), (16, 32), (32,64)],
             'lr': [0.0003, 0.001, 0.003],
-            'weight_decay': [0.0, 1e-4],
+            'weight_decay': [0.0, 1e-4, 1e-3, 1e-2],
         }),
     }
     
